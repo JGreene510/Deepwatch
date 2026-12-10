@@ -1,17 +1,10 @@
 // Deepwatch service worker: lets the game open offline once it has been loaded.
 // Bump VERSION when you publish changes so players get the new files.
-const VERSION = "deepwatch-v4";
+const VERSION = "deepwatch-v5";
 const CORE = [
   "./",
   "./index.html",
-  "./manifest.webmanifest",
-  "./favicon.ico",
-  "./icon-192.png",
-  "./icon-512.png",
-  "./icon-maskable-512.png",
-  "./apple-touch-icon.png",
-  "./favicon-32.png",
-  "./favicon-16.png"
+  "./manifest.webmanifest"
 ];
 
 self.addEventListener("install", e => {
@@ -33,6 +26,8 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
+  // Icons go straight to the network so browsers/OS always see the real files.
+  if (/\/(favicon|icon-|apple-touch-icon)/.test(new URL(req.url).pathname)) return;
 
   // Pages: try the network first so updates show up, fall back to the cached copy offline.
   if (req.mode === "navigate") {
