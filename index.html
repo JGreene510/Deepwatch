@@ -8,7 +8,8 @@
 <meta name="theme-color" content="#05040f">
 <meta name="color-scheme" content="dark">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="shortcut icon" href="favicon.ico">
+<link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -90,7 +91,7 @@ html { overscroll-behavior: none; }
 <body>
 
 <div id="bezel"><canvas id="c" width="224" height="288" aria-label="Deepwatch game screen" role="img"></canvas></div>
-<p class="hint desk"><b>DRAG</b> to steer + auto-fire &middot; <b>&larr; &rarr;</b> / <b>A D</b> + <b>SPACE</b><br><b>B</b> or <b>RIGHT CLICK</b> smart bomb &middot; <b>P</b> pause &middot; <b>M</b> music</p>
+<p class="hint desk"><b>MOUSE</b> move + hold click to fire &middot; <b>&larr; &rarr;</b> / <b>A D</b> + <b>SPACE</b><br><b>B</b> or <b>RIGHT CLICK</b> smart bomb &middot; <b>P</b> pause &middot; <b>M</b> music</p>
 <p class="hint tch"><b>DRAG</b> to steer, auto-fire<br>top-right buttons: <b>BOMB</b> and <b>PAUSE</b> &middot; or tap with a 2nd finger</p>
 <div class="row">
   <button id="bomb" class="btn" aria-label="Smart bomb">BOMB 1</button>
@@ -259,8 +260,10 @@ const goL = () => keys.ArrowLeft || keys.KeyA;
 const goR = () => keys.ArrowRight || keys.KeyD;
 const fireK = () => keys.Space || keys.KeyZ || keys.Enter || keys.ArrowUp || touch.f;
 
-/* Pointer steering: press and drag anywhere on the canvas to slide the ship
-   relative to the starting point, and release to drop/stop. Auto-fires while held. */
+/* Pointer steering. Mouse: the ship follows the cursor, hold the button to fire.
+   Touch: drag anywhere on the screen to slide the ship (relative, so your finger
+   never covers it); it auto-fires while a finger is down. Keys take over again
+   the moment one is pressed. */
 let aim = null, drag = null;
 const gameX = e => { const r = cv.getBoundingClientRect(); return (e.clientX - r.left) / r.width * W; };
 const gameY = e => { const r = cv.getBoundingClientRect(); return (e.clientY - r.top) / r.height * H; };
@@ -276,21 +279,17 @@ cv.addEventListener("pointerdown", e => {
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   if (e.pointerType === "mouse") {
     if (e.button === 2) { bombReq = true; return; } // right click = smart bomb
-    drag = { id: e.pointerId, fx: gx, sx: P.x };
-    aim = P.x; touch.f = true; fireBuf = 0.14;
+    touch.f = true; fireBuf = 0.14; aim = gameX(e);
   } else if (drag) { bombReq = true; } // a second finger = smart bomb
-  else { drag = { id: e.pointerId, fx: gx, sx: P.x }; aim = P.x; touch.f = true; fireBuf = 0.14; }
+  else { drag = { id: e.pointerId, fx: gameX(e), sx: P.x }; aim = P.x; touch.f = true; fireBuf = 0.14; }
 });
 cv.addEventListener("pointermove", e => {
-  if (drag && e.pointerId === drag.id) {
-    aim = drag.sx + (gameX(e) - drag.fx);
-  }
+  if (e.pointerType === "mouse") aim = gameX(e);
+  else if (drag && e.pointerId === drag.id) aim = drag.sx + (gameX(e) - drag.fx);
 });
 const release = e => {
-  if (e.pointerType === "mouse" && e.button === 2) return;
-  if (drag && e.pointerId === drag.id) {
-    drag = null; aim = null; touch.f = false;
-  }
+  if (e.pointerType === "mouse") { if (e.button !== 2) touch.f = false; return; }
+  if (drag && e.pointerId === drag.id) { drag = null; aim = null; touch.f = false; }
 };
 cv.addEventListener("pointerup", release);
 cv.addEventListener("pointercancel", release);
