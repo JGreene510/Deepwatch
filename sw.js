@@ -1,10 +1,10 @@
 // Deepwatch service worker: lets the game open offline once it has been loaded.
 // Bump VERSION when you publish changes so players get the new files.
-const VERSION = "deepwatch-v5";
+const VERSION = "deepwatch-v6";
 const CORE = [
   "./",
   "./index.html",
-  "./manifest.webmanifest"
+  "./manifest.json"
 ];
 
 self.addEventListener("install", e => {
