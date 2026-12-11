@@ -447,6 +447,7 @@ function startGame() {
   score = 0; lives = 3; stage = 1; nextLife = 5000; shots = 0; hitsN = 0;
   P.x = 112; P.alive = true; P.twin = false; P.inv = 0; P.respawn = 0; P.bombs = 1; P.shield = P.rapid = P.spread = P.slow = 0; bombFlash = 0;
   en = []; pb = []; eb = []; parts = []; caps = [];
+  chal = isChal(stage);
   state = "card"; stateT = 2.2; sfx.stage();
 }
 function beginStage() {
@@ -554,7 +555,7 @@ function update(dt) {
   if (state === "title") { if (fire && stateT < 0) startGame(); return; }
   if (state === "over") { if (stateT < 0 && fire) { state = "title"; stateT = 0.4; } return; }
   if (state === "card") { if (stateT <= 0) beginStage(); playerMove(dt); return; }
-  if (state === "clear") { playerMove(dt); if (stateT <= 0) { stage++; state = "card"; stateT = 2; sfx.stage(); } return; }
+  if (state === "clear") { playerMove(dt); if (stateT <= 0) { stage++; chal = isChal(stage); state = "card"; stateT = 2; sfx.stage(); } return; }
 
   /* play */
   stageT += dt;
@@ -730,7 +731,7 @@ function drawHUD() {
   txt("HIGH", 104, 4, "#ff6b5e", 8, "center"); txt(String(hi), 104, 14, "#fff", 8, "center");
   const spare = Math.max(0, lives - (P.alive || state === "card" ? 1 : 0));
   for (let i = 0; i < Math.min(spare, 7); i++) ctx.drawImage(SP.ship, 6 + i * 14, H - 14);
-  if (chal && state === "play") txt("TIME " + Math.ceil(chalT), 112, 14, chalT <= 5 ? "#ff5a4d" : "#ffc53d", 8, "center");
+  if (chal && state === "play") txt("TIME " + Math.ceil(chalT), 112, 28, chalT <= 5 ? "#ff5a4d" : "#ffc53d", 8, "center");
   txt("STAGE " + stage, W - 6, H - 12, chal ? "#ffc53d" : "#8a86c4", 8, "right");
   // tappable bomb and pause buttons, top right
   if (state !== "title" && state !== "over") {
