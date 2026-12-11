@@ -109,7 +109,7 @@ canvas {
 <div id="app">
   <div id="stage"><div id="bezel"><canvas id="c" width="224" height="288" aria-label="Deepwatch game screen" role="img"></canvas></div></div>
   <div id="controls">
-    <p class="hint desk"><b>MOUSE</b> move + hold click to fire &middot; <b>&larr; &rarr;</b> / <b>A D</b> + <b>SPACE</b><br><b>B</b> or <b>RIGHT CLICK</b> smart bomb &middot; <b>P</b> pause &middot; <b>M</b> music</p>
+    <p class="hint desk"><b>MOUSE</b> move + hold click to fire &middot; <b>&larr; &rarr;</b> / <b>A D</b> + <b>SPACE</b><br><b>B</b> or <b>RIGHT CLICK</b> smart bomb &middot; <b>P</b> pause &middot; <b>M</b> music<br><b>PAD</b> stick / D-pad + <b>A</b> fire &middot; <b>X</b> bomb &middot; <b>START</b> pause</p>
     <div class="row">
       <button id="bomb" class="btn" aria-label="Smart bomb">BOMB 1</button>
       <button id="pause" class="btn">PAUSE</button>
@@ -268,6 +268,8 @@ function musicStep(step, t0, mode, spd) {
 
 /* ---------- input ---------- */
 const keys = {}, touch = { l: false, r: false, f: false };
+const pad = { x: 0, f: false }; // controller state, refreshed every frame by pollPad()
+let padActive = false;           // a controller has been used more recently than a touch
 let bombReq = false, bombFlash = 0;
 let fireBuf = 0; // remembers a tap for a moment so quick taps are never lost between frames
 addEventListener("keydown", e => {
@@ -283,7 +285,47 @@ addEventListener("keyup", e => { keys[e.code] = false; });
 addEventListener("blur", () => { if (state === "play") paused = true; for (const k in keys) keys[k] = false; });
 const goL = () => keys.ArrowLeft || keys.KeyA;
 const goR = () => keys.ArrowRight || keys.KeyD;
-const fireK = () => keys.Space || keys.KeyZ || keys.Enter || keys.ArrowUp || touch.f;
+const fireK = () => keys.Space || keys.KeyZ || keys.Enter || keys.ArrowUp || touch.f || pad.f;
+
+/* Controller (Gamepad API). Standard layout: left stick or D-pad moves; A / RB / RT fire;
+   B / X / Y / LB / LT drop a smart bomb; Start pauses (A resumes); Back toggles music.
+   Polled once per frame and merged across every connected pad. Buttons act on the press,
+   not the hold, except fire. Non-standard pads still get axis 0 and buttons 0-3 / 9. */
+const PAD_FIRE = [0, 5, 7], PAD_BOMB = [1, 2, 3, 4, 6], PAD_DEAD = 0.2;
+const padPrev = {};
+function pollPad() {
+  let pads = [];
+  try { pads = navigator.getGamepads ? Array.from(navigator.getGamepads()) : []; } catch (_) {}
+  let x = 0, any = false;
+  const now = { fire: false, bomb: false, pause: false, music: false };
+  for (const g of pads) {
+    if (!g || !g.connected) continue;
+    const b = i => !!(g.buttons[i] && g.buttons[i].pressed);
+    const ax = g.axes[0] || 0;
+    x += (Math.abs(ax) < PAD_DEAD ? 0 : Math.sign(ax) * (Math.abs(ax) - PAD_DEAD) / (1 - PAD_DEAD)) + (b(15) ? 1 : 0) - (b(14) ? 1 : 0);
+    if (PAD_FIRE.some(b)) now.fire = true;
+    if (PAD_BOMB.some(b)) now.bomb = true;
+    if (b(9)) now.pause = true;
+    if (b(8)) now.music = true;
+  }
+  pad.x = Math.max(-1, Math.min(1, x)); pad.f = now.fire;
+  for (const k in now) {
+    const edge = now[k] && !padPrev[k]; padPrev[k] = now[k];
+    if (!edge) continue;
+    padActive = true; audioInit();
+    if (k === "fire") { if (paused) paused = false; else fireBuf = 0.14; }
+    else if (k === "bomb") { if (!paused) bombReq = true; }
+    else if (k === "pause") { if (canPause()) paused = !paused; else if (paused) paused = false; }
+    else if (k === "music") toggleMusic();
+  }
+  if (Math.abs(pad.x) > 0 || pad.f) padActive = true;
+}
+function rumble(ms, strong, weak) {
+  if (!padActive) return;
+  try { for (const g of navigator.getGamepads()) { const a = g && g.vibrationActuator; if (a && a.playEffect) a.playEffect("dual-rumble", { duration: ms, strongMagnitude: strong, weakMagnitude: weak }); } } catch (_) {}
+}
+addEventListener("gamepadconnected", () => { padActive = true; });
+addEventListener("gamepaddisconnected", () => { padActive = false; });
 
 /* Pointer steering. Mouse: the ship follows the cursor, hold the button to fire.
    Touch: drag anywhere on the screen to slide the ship (relative, so your finger
@@ -297,6 +339,7 @@ const inZone = (z, x, y) => x >= z.x - 3 && x <= z.x + z.w + 3 && y >= z.y - 3 &
 const canPause = () => state === "play" || state === "card" || state === "clear";
 cv.addEventListener("pointerdown", e => {
   e.preventDefault(); audioInit();
+  if (e.pointerType === "touch") padActive = false;
   const gx = gameX(e), gy = gameY(e);
   if (canPause() && inZone(ZP, gx, gy)) { paused = !paused; return; }
   if (paused) { paused = false; return; }
@@ -482,14 +525,14 @@ function collect(c) {
   }
 }
 function doBomb() {
-  P.bombs--; bombFlash = 0.7; sfx.bomb(); duck(1.4); eb = [];
+  P.bombs--; bombFlash = 0.7; sfx.bomb(); duck(1.4); eb = []; rumble(500, 0.8, 0.8);
   for (const e of en.slice()) if (e.st !== "wait") killEnemy(e, true);
 }
 function hurtPlayer() {
   if (!P.alive || P.inv > 0) return;
-  if (P.shield > 0) { P.shield = 0; P.inv = 0.8; burst(P.x, P.y, "#8fa4ff", 18, 90); sfx.shield(); return; }
-  if (P.twin) { P.twin = false; P.inv = 1.3; burst(P.x + 13, P.y, COL.ship, 14, 70); sfx.boom(); return; }
-  P.alive = false; lives--; burst(P.x, P.y, COL.ship, 30, 110); burst(P.x, P.y, COL.shipA, 20, 70); sfx.die(); duck(1.8);
+  if (P.shield > 0) { P.shield = 0; P.inv = 0.8; rumble(120, 0.3, 0.5); burst(P.x, P.y, "#8fa4ff", 18, 90); sfx.shield(); return; }
+  if (P.twin) { P.twin = false; P.inv = 1.3; rumble(250, 0.7, 0.4); burst(P.x + 13, P.y, COL.ship, 14, 70); sfx.boom(); return; }
+  P.alive = false; lives--; rumble(400, 1, 0.6); burst(P.x, P.y, COL.ship, 30, 110); burst(P.x, P.y, COL.shipA, 20, 70); sfx.die(); duck(1.8);
   P.respawn = 1.9; eb = []; P.rapid = P.spread = P.shield = 0;
   if (lives <= 0) { stateT = 2.4; }
 }
@@ -645,10 +688,11 @@ function playerMove(dt) {
     return;
   }
   const max = P.twin ? W - 22 : W - 9;
-  if (goL() || goR()) {
+  if (goL() || goR() || pad.x !== 0) {
     aim = null;
     if (goL()) P.x -= 118 * dt;
     if (goR()) P.x += 118 * dt;
+    P.x += pad.x * 118 * dt;
   } else if (aim !== null) {
     const dx = Math.max(9, Math.min(max, aim)) - P.x, step = 230 * dt;
     P.x += Math.abs(dx) <= step ? dx : Math.sign(dx) * step;
@@ -750,7 +794,9 @@ function logo() {
   const g = ctx.createLinearGradient(0, 58, 0, 76); g.addColorStop(0, "#7ee8ff"); g.addColorStop(1, "#7a7dff");
   ctx.fillStyle = g; ctx.fillText("DEEPWATCH", 112, 60);
 }
-const goLabel = () => touchMode ? "TOUCH TO PLAY" : "PUSH FIRE";
+const goLabel = () => touchMode && !padActive ? "TOUCH TO PLAY" : "PUSH FIRE";
+const padHints = ["STICK/D-PAD MOVE  A FIRE  X BOMB", "START PAUSE  BACK MUSIC"];
+const touchHints = ["DRAG TO STEER - AUTO FIRE", "2ND FINGER = SMART BOMB"];
 function draw() {
   drawBG();
   // the fixed-layout screens below were composed for 288 rows; oy centres them on taller worlds
@@ -770,8 +816,9 @@ function draw() {
     ctx.restore();
     // touch instructions live in the game (not in page text) so they cost no screen space; drawn only when the world is tall enough
     if (touchMode && H - 30 >= BASE_H + 2 + oy) {
-      txt("DRAG TO STEER - AUTO FIRE", 112, H - 30, "#8a86c4", 6, "center");
-      txt("2ND FINGER = SMART BOMB", 112, H - 18, "#8a86c4", 6, "center");
+      const hs = padActive ? padHints : touchHints;
+      txt(hs[0], 112, H - 30, "#8a86c4", 6, "center");
+      txt(hs[1], 112, H - 18, "#8a86c4", 6, "center");
     }
     return;
   }
@@ -803,14 +850,15 @@ function draw() {
     ctx.fillStyle = "rgba(5,4,15,.6)"; ctx.fillRect(0, 0, W, H);
     const cy = Math.round(H / 2);
     txt("PAUSED", 112, cy - 8, "#fff", 8, "center");
-    txt(touchMode ? "TAP TO RESUME" : "P OR TAP TO RESUME", 112, cy + 8, "#8a86c4", 6, "center");
-    if (touchMode) { txt("DRAG TO STEER - AUTO FIRE", 112, cy + 30, "#8a86c4", 6, "center"); txt("2ND FINGER = SMART BOMB", 112, cy + 42, "#8a86c4", 6, "center"); }
+    txt(padActive ? "START OR A TO RESUME" : touchMode ? "TAP TO RESUME" : "P OR TAP TO RESUME", 112, cy + 8, "#8a86c4", 6, "center");
+    if (touchMode || padActive) { const hs = padActive ? padHints : touchHints; txt(hs[0], 112, cy + 30, "#8a86c4", 6, "center"); txt(hs[1], 112, cy + 42, "#8a86c4", 6, "center"); }
   }
 }
 
 /* ---------- loop ---------- */
 let last = performance.now(), acc = 0;
 function frame(now) {
+  pollPad();
   acc += Math.min(0.1, (now - last) / 1000); last = now;
   while (acc >= 1 / 60) { if (!paused) update(1 / 60); acc -= 1 / 60; }
   draw();
