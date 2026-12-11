@@ -14,7 +14,7 @@ Swooping formations, dive attacks, power-up capsules, smart bombs, bonus stages 
 | Controller | Left stick or D-pad | A, RB or RT | B, X, Y, LB or LT | Start (A resumes) |
 | Touch | Drag anywhere | Automatic while touching | Top-right button, or tap a second finger | Top-right button |
 
-`M` toggles music, `N` toggles sound effects. On a controller, Back/Select toggles music.
+`M` toggles music, `N` toggles sound effects. On a controller, Select/Back toggles music.
 
 Controllers use the browser Gamepad API: Xbox, PlayStation, Switch Pro and MFi pads work on desktop, and over Bluetooth on iPhone, iPad and Android. Press any button once so the browser notices the pad. Rumble is used where the browser supports it.
 
