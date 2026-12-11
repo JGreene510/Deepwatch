@@ -109,7 +109,7 @@ canvas {
 <div id="app">
   <div id="stage"><div id="bezel"><canvas id="c" width="224" height="288" aria-label="Deepwatch game screen" role="img"></canvas></div></div>
   <div id="controls">
-    <p class="hint desk"><b>MOUSE</b> move + hold click to fire &middot; <b>&larr; &rarr;</b> / <b>A D</b> + <b>SPACE</b><br><b>B</b> or <b>RIGHT CLICK</b> smart bomb &middot; <b>P</b> pause &middot; <b>M</b> music<br><b>PAD</b> stick / D-pad + <b>A</b> fire &middot; <b>X</b> bomb &middot; <b>START</b> pause</p>
+    <p class="hint desk"><b>MOUSE</b> move + hold click to fire &middot; <b>ARROWS</b> / <b>A D</b> + <b>SPACE</b><br><b>B</b> or <b>RIGHT CLICK</b> smart bomb &middot; <b>P</b> pause &middot; <b>M</b> music<br><b>PAD</b> stick / D-pad + <b>A</b> fire &middot; <b>X</b> bomb &middot; <b>START</b> pause</p>
     <div class="row">
       <button id="bomb" class="btn" aria-label="Smart bomb">BOMB 1</button>
       <button id="pause" class="btn">PAUSE</button>
@@ -474,9 +474,10 @@ const slot = e => {
   const br = Math.sin(t * 1.4) * 0.22 * swayScale, sw = Math.sin(t * 0.7) * 9 * swayScale;
   return [GX + (e.col - 4.5) * SP_X * (1 + br) + sw, GY + e.row * SP_Y * (1 + br * 0.4)];
 };
+// the EXTRA SHIP banner sits above the centred message zone (pause, stage card, bonus results) so they never collide
 const addScore = n => {
   score += n;
-  if (score >= nextLife) { lives++; nextLife = nextLife === 5000 ? 20000 : nextLife + 30000; sfx.life(); pops.push({ x: 112, y: Math.round(H / 2) + 6, s: "EXTRA SHIP", life: 1.6 }); }
+  if (score >= nextLife) { lives++; nextLife = nextLife === 5000 ? 20000 : nextLife + 30000; sfx.life(); pops.push({ x: 112, y: Math.round(H / 2) - 40, s: "EXTRA SHIP", life: 1.6 }); }
   if (score > hi) { hi = score; }
 };
 function burst(x, y, color, n = 14, speed = 70) {
@@ -786,7 +787,7 @@ function drawGame() {
   drawPlayer();
   for (const p of parts) { ctx.globalAlpha = Math.min(1, p.life * 2.5); ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y), 2, 2); }
   ctx.globalAlpha = 1;
-  for (const p of pops) txt(p.s, p.x, p.y - (0.7 - Math.min(0.7, p.life)) * 10, "#fff", 8, "center");
+  if (!paused) for (const p of pops) txt(p.s, p.x, p.y - (0.7 - Math.min(0.7, p.life)) * 10, "#fff", 8, "center");
 }
 function logo() {
   ctx.font = '16px "Press Start 2P", ui-monospace, monospace'; ctx.textAlign = "center"; ctx.textBaseline = "top";

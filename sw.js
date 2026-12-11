@@ -1,6 +1,6 @@
 // Deepwatch service worker: lets the game open offline once it has been loaded.
 // Bump VERSION when you publish changes so players get the new files.
-const VERSION = "deepwatch-v9";
+const VERSION = "deepwatch-v10";
 const CORE = [
   "./",
   "./index.html",
