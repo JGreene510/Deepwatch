@@ -752,16 +752,16 @@ function drawHUD() {
   [["rapid", 10], ["spread", 12], ["shield", 14], ["slow", 6]].filter(([k]) => P[k] > 0).forEach(([k, mx], i) => {
     const x = W - 24 - i * 22, low = P[k] < 2 && Math.floor(t * 8) % 2;
     if (low) return;
-    txt(POW[k].k, x + 9, H - 32, POW[k].c, 6, "center");
+    txt(POW[k].k, x + 9, H - 34, POW[k].c, 8, "center"); // 8px = native size; sits 3px above its 18px bar
     ctx.fillStyle = "#2a2660"; ctx.fillRect(x, H - 24, 18, 2);
     ctx.fillStyle = POW[k].c; ctx.fillRect(x, H - 24, Math.ceil(18 * P[k] / mx), 2);
   });
 }
 function drawCap(x, y, type) {
   const T = POW[type], pulse = Math.floor(t * 8) % 2;
-  ctx.fillStyle = pulse ? "#fff" : T.c; ctx.fillRect(Math.round(x) - 6, Math.round(y) - 6, 12, 12);
-  ctx.fillStyle = "#07061a"; ctx.fillRect(Math.round(x) - 4, Math.round(y) - 4, 8, 8);
-  txt(T.k, x, y - 3, T.c, 6, "center");
+  ctx.fillStyle = pulse ? "#fff" : T.c; ctx.fillRect(Math.round(x) - 6, Math.round(y) - 6, 13, 13);
+  ctx.fillStyle = "#07061a"; ctx.fillRect(Math.round(x) - 4, Math.round(y) - 4, 9, 9);
+  txt(T.k, x + 1, y - 3, T.c, 8, "center"); // 8px is the font's native size; +1 centres its 7px-wide glyph in the well
 }
 function drawPlayer() {
   if (!P.alive) return;
@@ -806,15 +806,15 @@ function draw() {
   if (state === "title") {
     ctx.save(); ctx.translate(0, oy);
     logo();
-    txt("NIGHT SHIFT ON THE PICKET LINE", 112, 86, "#8a86c4", 6, "center");
+    txt("NIGHT SHIFT ON", 112, 85, "#8a86c4", 8, "center"); txt("THE PICKET LINE", 112, 97, "#8a86c4", 8, "center");
     const rows = [["warden", "150 / 400", "#ffc53d"], ["raider", " 80 / 160", "#ff6b5e"], ["drone", " 50 / 100", "#3fd0ff"]];
-    txt("FORM / DIVING", 140, 112, "#8a86c4", 6, "center");
+    txt("FORM / DIVING", 140, 112, "#8a86c4", 8, "center");
     rows.forEach(([k, v, c], i) => { const f = Math.floor(t * 4) & 1; spr(SP[k][f], 52, 134 + i * 22); txt(v, 140, 130 + i * 22, c, 8, "center"); });
     spr(SP.ship, 52, 204); txt("TWIN FIRE", 140, 200, "#f1efff", 8, "center");
-    txt("SHOOT DIVING ENEMIES FOR", 112, 216, "#8a86c4", 6, "center"); txt("POWER-UP CAPSULES", 112, 226, "#8a86c4", 6, "center");
+    txt("SHOOT DIVING ENEMIES FOR", 112, 214, "#8a86c4", 8, "center"); txt("POWER-UP CAPSULES", 112, 225, "#8a86c4", 8, "center");
     Object.keys(POW).forEach((k, i) => drawCap(112 + (i - 3) * 20, 244, k));
     if (Math.floor(t * 2) % 2 === 0) txt(goLabel(), 112, 256, "#fff", 8, "center");
-    txt("HIGH " + hi, 112, 272, "#ff6b5e", 6, "center");
+    txt("HIGH " + hi, 112, 272, "#ff6b5e", 8, "center");
     ctx.restore();
     // touch instructions live in the game (not in page text) so they cost no screen space; drawn only when the world is tall enough
     if (touchMode) {
