@@ -334,7 +334,7 @@ addEventListener("gamepaddisconnected", () => { padActive = false; });
 let aim = null, drag = null;
 const gameX = e => { const r = cv.getBoundingClientRect(); return (e.clientX - r.left) / r.width * W; };
 const gameY = e => { const r = cv.getBoundingClientRect(); return (e.clientY - r.top) / r.height * H; };
-const ZP = { x: 196, y: 1, w: 26, h: 26 }, ZB = { x: 166, y: 1, w: 28, h: 26 }; // on-screen pause and bomb buttons
+const ZP = { x: 196, y: 1, w: 26, h: 26 }, ZB = { x: 160, y: 1, w: 34, h: 26 }; // on-screen pause and bomb buttons
 const inZone = (z, x, y) => x >= z.x - 3 && x <= z.x + z.w + 3 && y >= z.y - 3 && y <= z.y + z.h + 3;
 const canPause = () => state === "play" || state === "card" || state === "clear";
 cv.addEventListener("pointerdown", e => {
@@ -736,7 +736,7 @@ function drawHUD() {
     ctx.fillStyle = ready ? "#ff5a4a" : "#4a4570";
     ctx.fillRect(ZB.x + 6, ZB.y + 9, 9, 8); ctx.fillRect(ZB.x + 5, ZB.y + 10, 11, 6); ctx.fillRect(ZB.x + 7, ZB.y + 8, 7, 10);
     ctx.fillStyle = ready ? "#ffc53d" : "#4a4570"; ctx.fillRect(ZB.x + 13, ZB.y + 5, 3, 3);
-    txt("x" + P.bombs, ZB.x + 22, ZB.y + 12, ready ? "#fff" : "#6a6595", 6, "center");
+    txt("x" + P.bombs, ZB.x + 24, ZB.y + 12, ready ? "#fff" : "#6a6595", 6, "center");
     ctx.strokeStyle = "#3a3560"; ctx.strokeRect(ZP.x + 0.5, ZP.y + 0.5, ZP.w - 1, ZP.h - 1);
     ctx.fillStyle = "#8a86c4";
     if (paused) { ctx.beginPath(); ctx.moveTo(ZP.x + 9, ZP.y + 7); ctx.lineTo(ZP.x + 9, ZP.y + 19); ctx.lineTo(ZP.x + 19, ZP.y + 13); ctx.fill(); }
@@ -796,7 +796,8 @@ function logo() {
   ctx.fillStyle = g; ctx.fillText("DEEPWATCH", 112, 60);
 }
 const goLabel = () => touchMode && !padActive ? "TOUCH TO PLAY" : "PUSH FIRE";
-const padHints = ["STICK/D-PAD MOVE  A FIRE  X BOMB", "START PAUSE  BACK MUSIC"];
+// hint lines are drawn at 8px, the pixel font's native size (other sizes blur it), so each must stay under 28 characters
+const padHints = ["STICK/D-PAD MOVE", "A FIRE   X BOMB", "START PAUSE  BACK MUSIC"];
 const touchHints = ["DRAG TO STEER - AUTO FIRE", "2ND FINGER = SMART BOMB"];
 function draw() {
   drawBG();
@@ -816,10 +817,9 @@ function draw() {
     txt("HIGH " + hi, 112, 272, "#ff6b5e", 6, "center");
     ctx.restore();
     // touch instructions live in the game (not in page text) so they cost no screen space; drawn only when the world is tall enough
-    if (touchMode && H - 30 >= BASE_H + 2 + oy) {
-      const hs = padActive ? padHints : touchHints;
-      txt(hs[0], 112, H - 30, "#8a86c4", 6, "center");
-      txt(hs[1], 112, H - 18, "#8a86c4", 6, "center");
+    if (touchMode) {
+      const hs = padActive ? padHints : touchHints, top = H - 8 - hs.length * 13;
+      if (top >= BASE_H + 2 + oy) hs.forEach((l, i) => txt(l, 112, top + i * 13, "#8a86c4", 8, "center"));
     }
     return;
   }
@@ -851,8 +851,8 @@ function draw() {
     ctx.fillStyle = "rgba(5,4,15,.6)"; ctx.fillRect(0, 0, W, H);
     const cy = Math.round(H / 2);
     txt("PAUSED", 112, cy - 8, "#fff", 8, "center");
-    txt(padActive ? "START OR A TO RESUME" : touchMode ? "TAP TO RESUME" : "P OR TAP TO RESUME", 112, cy + 8, "#8a86c4", 6, "center");
-    if (touchMode || padActive) { const hs = padActive ? padHints : touchHints; txt(hs[0], 112, cy + 30, "#8a86c4", 6, "center"); txt(hs[1], 112, cy + 42, "#8a86c4", 6, "center"); }
+    txt(padActive ? "START OR A TO RESUME" : touchMode ? "TAP TO RESUME" : "P OR TAP TO RESUME", 112, cy + 8, "#b8b4f0", 8, "center");
+    if (touchMode || padActive) (padActive ? padHints : touchHints).forEach((l, i) => txt(l, 112, cy + 30 + i * 13, "#a9a5dd", 8, "center"));
   }
 }
 
