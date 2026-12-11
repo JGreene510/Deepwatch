@@ -514,7 +514,7 @@ function killEnemy(e, quiet) {
 function collect(c) {
   const T = POW[c.type];
   sfx.power(); addScore(500);
-  pops.push({ x: Math.max(52, Math.min(W - 52, P.x)), y: P.y - 18, s: T.name, life: 1.3 });
+  pops.push({ x: Math.max(30, Math.min(W - 30, P.x)), y: P.y - 18, s: T.name, life: 1.3 });
   switch (c.type) {
     case "twin": P.twin = true; P.x = Math.min(P.x, W - 22); break;
     case "shield": P.shield = 14; break;
@@ -710,12 +710,6 @@ function txt(s, x, y, color = "#e9e7ff", size = 8, align = "left") {
   ctx.font = size + 'px "Press Start 2P", ui-monospace, monospace';
   ctx.textAlign = align; ctx.textBaseline = "top"; ctx.fillStyle = color; ctx.fillText(s, Math.round(x), Math.round(y));
 }
-// closed-caption text: a black box behind a centred message so it stays readable over anything on screen
-function cap(s, x, y, color, size = 8) {
-  const w = s.length * size + 8;
-  ctx.fillStyle = "rgba(0,0,0,.88)"; ctx.fillRect(Math.round(x - w / 2), Math.round(y) - 3, w, size + 6);
-  txt(s, x, y, color, size, "center");
-}
 const spr = (img, x, y) => ctx.drawImage(img, Math.round(x - img.width / 2), Math.round(y - img.height / 2));
 function drawBG() {
   const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -793,7 +787,7 @@ function drawGame() {
   drawPlayer();
   for (const p of parts) { ctx.globalAlpha = Math.min(1, p.life * 2.5); ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y), 2, 2); }
   ctx.globalAlpha = 1;
-  if (!paused) for (const p of pops) { const py = p.y - (0.7 - Math.min(0.7, p.life)) * 10; if (p.s.length > 4) cap(p.s, p.x, py, "#fff"); else txt(p.s, p.x, py, "#fff", 8, "center"); }
+  if (!paused) for (const p of pops) txt(p.s, p.x, p.y - (0.7 - Math.min(0.7, p.life)) * 10, "#fff", 8, "center");
 }
 function logo() {
   ctx.font = '16px "Press Start 2P", ui-monospace, monospace'; ctx.textAlign = "center"; ctx.textBaseline = "top";
@@ -838,20 +832,20 @@ function draw() {
   }
   drawHUD();
   if (state === "card") {
-    if (chal) { cap("BONUS STAGE", 112, 130 + oy, "#ffc53d"); cap("NO RETURN FIRE", 112, 146 + oy, "#fff"); }
-    else { cap("STAGE " + stage, 112, 130 + oy, "#fff"); if (stateT < 1.4) cap("READY", 112, 146 + oy, "#3fd0ff"); }
+    if (chal) { txt("BONUS STAGE", 112, 130 + oy, "#ffc53d", 8, "center"); txt("NO RETURN FIRE", 112, 146 + oy, "#fff", 8, "center"); }
+    else { txt("STAGE " + stage, 112, 130 + oy, "#fff", 8, "center"); if (stateT < 1.4) txt("READY", 112, 146 + oy, "#3fd0ff", 8, "center"); }
   }
   if (state === "clear" && clearMsg.length) {
-    cap(clearMsg[0], 112, 124 + oy, "#ffc53d");
-    if (clearMsg[1]) cap(clearMsg[1], 112, 142 + oy, clearMsg[1].startsWith("PERFECT") ? "#7ee8ff" : "#fff");
+    txt(clearMsg[0], 112, 124 + oy, "#ffc53d", 8, "center");
+    if (clearMsg[1]) txt(clearMsg[1], 112, 142 + oy, clearMsg[1].startsWith("PERFECT") ? "#7ee8ff" : "#fff", 8, "center");
   }
   if (state === "over") {
-    cap("GAME OVER", 112, 112 + oy, "#ff6b5e", 16);
+    txt("GAME OVER", 112, 112 + oy, "#ff6b5e", 16, "center");
     const ratio = shots ? Math.round(hitsN / shots * 100) : 0;
-    cap("SHOTS FIRED  " + shots, 112, 148 + oy, "#fff");
-    cap("ENEMIES HIT  " + hitsN, 112, 162 + oy, "#fff");
-    cap("HIT RATIO  " + ratio + "%", 112, 176 + oy, "#ffc53d");
-    if (stateT < 0 && Math.floor(t * 2) % 2 === 0) cap(goLabel(), 112, 212 + oy, "#fff");
+    txt("SHOTS FIRED  " + shots, 112, 148 + oy, "#fff", 8, "center");
+    txt("ENEMIES HIT  " + hitsN, 112, 162 + oy, "#fff", 8, "center");
+    txt("HIT RATIO  " + ratio + "%", 112, 176 + oy, "#ffc53d", 8, "center");
+    if (stateT < 0 && Math.floor(t * 2) % 2 === 0) txt(goLabel(), 112, 212 + oy, "#fff", 8, "center");
   }
   if (paused) {
     ctx.fillStyle = "rgba(5,4,15,.6)"; ctx.fillRect(0, 0, W, H);
